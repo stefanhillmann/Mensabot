@@ -57,10 +57,13 @@ async def create_chat_completion_with_retry(messages: List[Dict[str, Any]], tool
                 kwargs = dict(
                     model=settings.llm_model,
                     messages=[sanitize_message(m) for m in messages],
-                    tools=tools,
-                    tool_choice="auto",
                     stream=False,
                 )
+                # Some OpenAI-compatible servers (e.g. vLLM) reject an empty `tools`
+                # array, so only send tools/tool_choice when there are tools.
+                if tools:
+                    kwargs["tools"] = tools
+                    kwargs["tool_choice"] = "auto"
                 if settings.llm_temperature is not None:
                     kwargs["temperature"] = settings.llm_temperature
                 return await client.chat.completions.create(**kwargs)
